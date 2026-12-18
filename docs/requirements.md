@@ -57,7 +57,7 @@ cache memory--
 = (40 * 500 bytes) * 0.8
 = 20,000 bytes = 0.02 MB (2GB)
 
-##this qunatity is for educational purposes, for me to understand the need of these qunatities.
+##this quantity is for educational purposes, for me to understand the need of these qunatities.
 
 
 
