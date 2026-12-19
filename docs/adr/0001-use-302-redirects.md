@@ -1,0 +1,2 @@
+301 means repeat clicks never reach your server. That's less load, but no analytics, and you can't change or expire the link, because browsers remember the old target.
+302 means every click hits you. That's more load, but you keep analytics, control, and the ability to expire links.
