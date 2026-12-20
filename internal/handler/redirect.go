@@ -18,6 +18,7 @@ func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// errors.Is, not string comparison (see store.ErrNotFound).
 		if errors.Is(err, store.ErrNotFound) {
+
 			writeError(w, http.StatusNotFound, "short link not found")
 			return
 		}
