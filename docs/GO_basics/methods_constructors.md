@@ -16,3 +16,7 @@ IMPLEMENTATION--
 talks about the "how" .
 Interfaces are implemented implicitly.(no need to type implements)
 If a type has every method required by an interface, it automatically satisfies that interface
+
+CHANNELS-
+A channel allows goroutines to communicate with each other. (A goroutine is a lightweight unit of concurrent execution managed by the Go runtime.)
+
