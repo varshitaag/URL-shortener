@@ -10,22 +10,45 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/varshitaag/URL-shortener/internal/handler"
 	"github.com/varshitaag/URL-shortener/internal/store"
 )
 
 func main() {
-	s := store.NewMemoryStore()
+	// Cancel ctx when the process receives Ctrl+C (Interrupt) or SIGTERM.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	var s store.Store
+	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
+		pool, err := pgxpool.New(ctx, dsn)
+		if err != nil {
+			log.Fatalf("connect postgres: %v", err)
+		}
+		defer pool.Close()
+
+		pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		err = pool.Ping(pingCtx)
+		cancel()
+		if err != nil {
+			pool.Close()
+			log.Fatalf("ping postgres: %v", err)
+		}
+
+		s = store.NewPostgresStore(pool)
+		log.Println("using postgres store")
+	} else {
+		s = store.NewMemoryStore()
+		log.Println("DATABASE_URL not set; using in-memory store")
+	}
+
 	h := handler.New(s, "http://localhost:8080")
 
 	srv := &http.Server{
 		Addr:    ":8080",
 		Handler: h.Routes(),
 	}
-
-	// Cancel ctx when the process receives Ctrl+C (Interrupt) or SIGTERM.
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	// Start the server in a goroutine so main can wait for a shutdown signal.
 	errCh := make(chan error, 1)
