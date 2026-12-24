@@ -20,3 +20,8 @@ If a type has every method required by an interface, it automatically satisfies 
 CHANNELS-
 A channel allows goroutines to communicate with each other. (A goroutine is a lightweight unit of concurrent execution managed by the Go runtime.)
 
+GO.SUM and GO.MOD--
+go.mod says "What dependencies and versions does this project use?"
+
+go.sum stores cryptographic hashes (checksums) for every dependency version listed in go.mod. Whenever you or CI run go test or go build, Go verifies downloaded packages against go.sum to ensure reproducibility and protect against tampered packages.
+

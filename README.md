@@ -14,3 +14,6 @@ curl.exe -i -X POST localhost:8080/shorten -H "Content-Type: application/json" -
 
 # Follow nothing, just see the redirect:
 curl.exe -i localhost:8080/<code>
+
+GIT stuff--
+Switching to main first and then running git pull origin main updates your local main branch directly - git switch main, then, git pull origin main (before commiting and pushing chnages made in side branch to main branch)
