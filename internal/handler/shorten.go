@@ -1,17 +1,21 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/varshitaag/URL-shortener/internal/store"
 )
 
 const (
-	maxBodyBytes = 1 << 20 // 1 MiB: far more than any legitimate request
-	maxURLLength = 2048    // common practical limit for URLs
+	maxBodyBytes    = 1 << 20 // 1 MiB: far more than any legitimate request
+	maxURLLength    = 2048    // common practical limit for URLs
+	maxSaveAttempts = 1000    // cap retries after a restart resets the in-memory counter
 )
 
 // shortenRequest is the JSON body of POST /shorten.
@@ -50,14 +54,13 @@ func (h *Handler) Shorten(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	code := h.nextCode()
-
 	// r.Context() is cancelled if the client disconnects, so a slow
 	// database call is abandoned instead of wasting work.
-	if err := h.store.Save(r.Context(), code, longURL); err != nil {
+	code, err := h.saveUniqueCode(r.Context(), longURL)
+	if err != nil {
 		// Log the real error for us; give the client a generic message so
 		// we never leak internals.
-		log.Printf("shorten: save %q: %v", code, err)
+		log.Printf("shorten: save: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not create short link")
 		return
 	}
@@ -66,6 +69,22 @@ func (h *Handler) Shorten(w http.ResponseWriter, r *http.Request) {
 		ShortCode: code,
 		ShortURL:  h.baseURL + "/" + code,
 	})
+}
+
+// saveUniqueCode generates short codes and advances past collisions (ErrCodeExists),
+// e.g. when the in-memory counter restarts at 1 against an existing database.
+func (h *Handler) saveUniqueCode(ctx context.Context, longURL string) (string, error) {
+	for range maxSaveAttempts {
+		code := h.nextCode()
+		err := h.store.Save(ctx, code, longURL)
+		if err == nil {
+			return code, nil
+		}
+		if !errors.Is(err, store.ErrCodeExists) {
+			return "", err
+		}
+	}
+	return "", errors.New("exhausted short code retries")
 }
 
 // validateURL decides whether we are willing to redirect people to raw.
